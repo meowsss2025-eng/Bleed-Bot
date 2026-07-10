@@ -1,41 +1,40 @@
 /**
  * Shared Spotify now-playing display logic.
- * Prefers the Spotify Web API (if user is connected), falls back to Discord presence.
+ * Prefers the Spotify Web API (if user is connected + has Premium dev app),
+ * falls back to Discord presence, then shows a clear help message.
  */
 import { ActivityType } from "discord.js";
 import type { Message, GuildMember } from "discord.js";
-import { bleedEmbed, errorEmbed, Colors } from "./embed.js";
+import { bleedEmbed, errorEmbed } from "./embed.js";
 import { getCurrentlyPlaying, hasSpotifyConnected } from "./spotifyApi.js";
+
+const DISCORD_SPOTIFY_HELP =
+  "To show your track, open **Discord Settings → Connections → Spotify** and link your account, then make sure **Activity Privacy → Share currently playing music** is enabled.";
 
 export async function showSpotify(message: Message, member: GuildMember): Promise<void> {
   const isSelf = member.id === message.author.id;
 
-  // ── Spotify Web API path (connected account) ────────────────────────────
-  console.log(`[spotify] connected=${hasSpotifyConnected(member.id)} presence=${!!member.presence} activities=${JSON.stringify(member.presence?.activities?.map(a => ({ name: a.name, type: a.type })))}`);
+  // ── Spotify Web API path ──────────────────────────────────────────────────
   if (hasSpotifyConnected(member.id)) {
     try {
       const track = await getCurrentlyPlaying(member.id);
 
       if (track === null) {
-        // Confirmed 204 — nothing is playing right now
+        // Confirmed 204 — Spotify says nothing is playing
         await message.reply({
-          embeds: [
-            errorEmbed(
-              isSelf
-                ? "You're not playing anything on Spotify right now."
-                : `**${member.displayName}** isn't playing anything on Spotify right now.`
-            ),
-          ],
+          embeds: [errorEmbed(isSelf
+            ? "You're not playing anything on Spotify right now."
+            : `**${member.displayName}** isn't playing anything on Spotify right now.`,
+          )],
         });
         return;
       }
 
-      const { progressMs, durationMs } = track;
-      const pct = Math.min(progressMs / durationMs, 1);
+      // Success — show the track
+      const pct = Math.min(track.progressMs / track.durationMs, 1);
       const filled = Math.round(pct * 15);
       const bar = "█".repeat(filled) + "░".repeat(15 - filled);
-      const progress = `\`${formatMs(progressMs)}\` ${bar} \`${formatMs(durationMs)}\``;
-
+      const progress = `\`${formatMs(track.progressMs)}\` ${bar} \`${formatMs(track.durationMs)}\``;
       const statusIcon = track.isPlaying ? "▶" : "⏸";
 
       const embed = bleedEmbed({
@@ -47,18 +46,21 @@ export async function showSpotify(message: Message, member: GuildMember): Promis
         ],
         footer: `${member.displayName}'s Spotify`,
       });
-
       if (track.albumArtUrl) embed.setThumbnail(track.albumArtUrl);
       embed.setURL(track.spotifyUrl);
 
       await message.reply({ embeds: [embed] });
       return;
-    } catch {
-      // Fall through to presence fallback
+
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === "PREMIUM_REQUIRED") {
+        // API needs Premium — fall through to presence silently
+      }
+      // Any other error — also fall through to presence
     }
   }
 
-  // ── Discord presence fallback (not connected or API failed) ─────────────
+  // ── Discord presence fallback ─────────────────────────────────────────────
   const spotifyActivity = member.presence?.activities.find(
     (a) => a.type === ActivityType.Listening && a.name === "Spotify"
   );
@@ -66,16 +68,17 @@ export async function showSpotify(message: Message, member: GuildMember): Promis
   if (!spotifyActivity) {
     await message.reply({
       embeds: [
-        errorEmbed(
-          isSelf
-            ? "You're not listening to Spotify right now. Connect your account with `.spotify connect` for richer results."
-            : `**${member.displayName}** isn't listening to Spotify right now.`
-        ),
+        bleedEmbed({
+          description: isSelf
+            ? `You're not listening to Spotify right now.\n\n${DISCORD_SPOTIFY_HELP}`
+            : `**${member.displayName}** isn't listening to Spotify right now.`,
+        }),
       ],
     });
     return;
   }
 
+  // ── Render from presence ──────────────────────────────────────────────────
   const track = spotifyActivity.details ?? "Unknown track";
   const artist = spotifyActivity.state?.replace(/;/g, ",") ?? "Unknown artist";
   const album = spotifyActivity.assets?.largeText ?? null;
@@ -85,13 +88,11 @@ export async function showSpotify(message: Message, member: GuildMember): Promis
   if (spotifyActivity.timestamps?.start && spotifyActivity.timestamps?.end) {
     const start = spotifyActivity.timestamps.start.getTime();
     const end = spotifyActivity.timestamps.end.getTime();
-    const now = Date.now();
-    const elapsed = Math.max(0, now - start);
+    const elapsed = Math.max(0, Date.now() - start);
     const total = end - start;
     const pct = Math.min(elapsed / total, 1);
     const filled = Math.round(pct * 15);
-    const bar = "█".repeat(filled) + "░".repeat(15 - filled);
-    progressBar = `\`${formatMs(elapsed)}\` ${bar} \`${formatMs(total)}\``;
+    progressBar = `\`${formatMs(elapsed)}\` ${"█".repeat(filled)}${"░".repeat(15 - filled)} \`${formatMs(total)}\``;
   }
 
   const embed = bleedEmbed({
@@ -101,17 +102,14 @@ export async function showSpotify(message: Message, member: GuildMember): Promis
       ...(album ? [{ name: "Album", value: album, inline: true }] : []),
       ...(progressBar ? [{ name: "Progress", value: progressBar, inline: false }] : []),
     ],
-    footer: `${member.displayName}'s Spotify • via Discord presence`,
+    footer: `${member.displayName}'s Spotify`,
   });
-
   if (albumArt) embed.setThumbnail(albumArt);
 
   await message.reply({ embeds: [embed] });
 }
 
 function formatMs(ms: number): string {
-  const totalSec = Math.floor(ms / 1000);
-  const min = Math.floor(totalSec / 60);
-  const sec = totalSec % 60;
-  return `${min}:${sec.toString().padStart(2, "0")}`;
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }

@@ -105,7 +105,8 @@ export async function getCurrentlyPlaying(userId: string): Promise<SpotifyTrack 
   });
 
   if (res.status === 204) return null; // Explicitly nothing playing
-  if (!res.ok) throw new Error(`Spotify API error: ${res.status}`); // Let caller fall back
+  if (res.status === 403) throw new Error("PREMIUM_REQUIRED");
+  if (!res.ok) throw new Error(`Spotify API error: ${res.status}`);
 
   const data = await res.json() as {
     is_playing: boolean;
