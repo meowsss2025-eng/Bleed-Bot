@@ -15,7 +15,8 @@ export async function showSpotify(message: Message, member: GuildMember): Promis
     try {
       const track = await getCurrentlyPlaying(member.id);
 
-      if (!track) {
+      if (track === null) {
+        // Confirmed 204 — nothing is playing right now
         await message.reply({
           embeds: [
             errorEmbed(

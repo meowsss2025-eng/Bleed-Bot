@@ -104,8 +104,8 @@ export async function getCurrentlyPlaying(userId: string): Promise<SpotifyTrack 
     headers: { Authorization: `Bearer ${token}` },
   });
 
-  if (res.status === 204 || res.status === 404) return null; // Nothing playing
-  if (!res.ok) return null;
+  if (res.status === 204) return null; // Explicitly nothing playing
+  if (!res.ok) throw new Error(`Spotify API error: ${res.status}`); // Let caller fall back
 
   const data = await res.json() as {
     is_playing: boolean;
