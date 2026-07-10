@@ -1,5 +1,8 @@
 {
   "1521124706999079015": {
-    "prefix": ","
+    "prefix": ",",
+    "customCommands": [
+      "lemen"
+    ]
   }
 }
