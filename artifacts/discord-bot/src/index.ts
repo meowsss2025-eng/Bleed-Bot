@@ -1,9 +1,11 @@
-import { Client, GatewayIntentBits, Collection } from "discord.js";
+import { Client, GatewayIntentBits, Collection, Partials } from "discord.js";
 import type { ExtendedClient } from "./types.js";
 
 // ── Commands ──────────────────────────────────────────────────────────────────
 import echo from "./commands/slash/echo.js";
 import prefixCommand from "./commands/prefix/prefix.js";
+import spotifyCommand from "./commands/prefix/spotify.js";
+import timezoneCommand from "./commands/prefix/timezone.js";
 
 // ── Events ────────────────────────────────────────────────────────────────────
 import { onReady } from "./events/ready.js";
@@ -19,7 +21,10 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildPresences,
   ],
+  partials: [Partials.GuildMember],
 }) as ExtendedClient;
 
 client.slashCommands = new Collection();
@@ -30,6 +35,8 @@ client.slashCommands.set(echo.data.name, echo);
 
 // ── Register prefix commands ──────────────────────────────────────────────────
 client.prefixCommands.set(prefixCommand.name, prefixCommand);
+client.prefixCommands.set(spotifyCommand.name, spotifyCommand);
+client.prefixCommands.set(timezoneCommand.name, timezoneCommand);
 
 // ── Event listeners ───────────────────────────────────────────────────────────
 client.once("clientReady", (readyClient) => onReady(readyClient));

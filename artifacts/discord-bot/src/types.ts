@@ -22,3 +22,7 @@ export interface ExtendedClient extends Client {
 export interface GuildConfig {
   prefix: string;
 }
+
+export interface UserConfig {
+  timezone?: string;
+}

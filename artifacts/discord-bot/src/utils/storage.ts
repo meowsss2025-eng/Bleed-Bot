@@ -1,11 +1,12 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { GuildConfig } from "../types.js";
+import type { GuildConfig, UserConfig } from "../types.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = join(__dirname, "../../data");
-const CONFIG_FILE = join(DATA_DIR, "guild-configs.json");
+const GUILD_FILE = join(DATA_DIR, "guild-configs.json");
+const USER_FILE = join(DATA_DIR, "user-configs.json");
 
 export const DEFAULT_PREFIX = ".";
 
@@ -15,36 +16,51 @@ function ensureDataDir(): void {
   }
 }
 
-function loadConfigs(): Record<string, GuildConfig> {
+// ── Generic load/save ─────────────────────────────────────────────────────────
+
+function loadFile<T>(path: string): Record<string, T> {
   ensureDataDir();
-  if (!existsSync(CONFIG_FILE)) return {};
+  if (!existsSync(path)) return {};
   try {
-    return JSON.parse(readFileSync(CONFIG_FILE, "utf-8")) as Record<string, GuildConfig>;
+    return JSON.parse(readFileSync(path, "utf-8")) as Record<string, T>;
   } catch {
     return {};
   }
 }
 
-function saveConfigs(configs: Record<string, GuildConfig>): void {
+function saveFile<T>(path: string, data: Record<string, T>): void {
   ensureDataDir();
-  writeFileSync(CONFIG_FILE, JSON.stringify(configs, null, 2), "utf-8");
+  writeFileSync(path, JSON.stringify(data, null, 2), "utf-8");
 }
 
+// ── Guild config ──────────────────────────────────────────────────────────────
+
 export function getPrefix(guildId: string): string {
-  const configs = loadConfigs();
-  return configs[guildId]?.prefix ?? DEFAULT_PREFIX;
+  return loadFile<GuildConfig>(GUILD_FILE)[guildId]?.prefix ?? DEFAULT_PREFIX;
 }
 
 export function setPrefix(guildId: string, prefix: string): void {
-  const configs = loadConfigs();
+  const configs = loadFile<GuildConfig>(GUILD_FILE);
   configs[guildId] = { ...configs[guildId], prefix };
-  saveConfigs(configs);
+  saveFile(GUILD_FILE, configs);
 }
 
 export function resetPrefix(guildId: string): void {
-  const configs = loadConfigs();
+  const configs = loadFile<GuildConfig>(GUILD_FILE);
   if (configs[guildId]) {
-    configs[guildId].prefix = DEFAULT_PREFIX;
-    saveConfigs(configs);
+    configs[guildId]!.prefix = DEFAULT_PREFIX;
+    saveFile(GUILD_FILE, configs);
   }
+}
+
+// ── User config ───────────────────────────────────────────────────────────────
+
+export function getUserTimezone(userId: string): string | null {
+  return loadFile<UserConfig>(USER_FILE)[userId]?.timezone ?? null;
+}
+
+export function setUserTimezone(userId: string, timezone: string): void {
+  const configs = loadFile<UserConfig>(USER_FILE);
+  configs[userId] = { ...configs[userId], timezone };
+  saveFile(USER_FILE, configs);
 }
