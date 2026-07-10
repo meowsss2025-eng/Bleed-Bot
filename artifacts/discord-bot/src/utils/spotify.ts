@@ -11,6 +11,7 @@ export async function showSpotify(message: Message, member: GuildMember): Promis
   const isSelf = member.id === message.author.id;
 
   // ── Spotify Web API path (connected account) ────────────────────────────
+  console.log(`[spotify] connected=${hasSpotifyConnected(member.id)} presence=${!!member.presence} activities=${JSON.stringify(member.presence?.activities?.map(a => ({ name: a.name, type: a.type })))}`);
   if (hasSpotifyConnected(member.id)) {
     try {
       const track = await getCurrentlyPlaying(member.id);

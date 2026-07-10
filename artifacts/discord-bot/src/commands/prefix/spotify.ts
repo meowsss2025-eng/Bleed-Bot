@@ -97,9 +97,7 @@ const spotifyCommand: PrefixCommand = {
       const id = args[0].replace(/[<@!>]/g, "");
       member = await message.guild.members.fetch(id).catch(() => null);
     } else {
-      member =
-        message.guild.members.cache.get(message.author.id) ??
-        (await message.guild.members.fetch(message.author.id).catch(() => null));
+      member = message.member;
     }
 
     if (!member) {

@@ -19,16 +19,9 @@ export async function onMessageCreate(
   const customCommands = getCustomCommands(guildId);
   if (customCommands.includes(content.toLowerCase())) {
     try {
-      const member =
-        message.guild.members.cache.get(message.author.id) ??
-        (await message.guild.members.fetch(message.author.id).catch(() => null));
-
-      if (!member) {
-        await message.reply({ embeds: [errorEmbed("Could not resolve your server member.")] });
-        return;
-      }
-
-      await showSpotify(message, member as GuildMember);
+      // Use message.member directly — it always has presence data populated
+      const member = message.member as GuildMember;
+      await showSpotify(message, member);
     } catch (err) {
       console.error(`[bleed] Error handling custom command:`, err);
       await message
