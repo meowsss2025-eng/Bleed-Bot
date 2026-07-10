@@ -21,6 +21,7 @@ export interface ExtendedClient extends Client {
 
 export interface GuildConfig {
   prefix: string;
+  customCommands?: string[];
 }
 
 export interface UserConfig {

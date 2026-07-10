@@ -64,3 +64,27 @@ export function setUserTimezone(userId: string, timezone: string): void {
   configs[userId] = { ...configs[userId], timezone };
   saveFile(USER_FILE, configs);
 }
+
+// ── Custom commands (per guild, stored in guild-configs.json) ─────────────────
+
+export function getCustomCommands(guildId: string): string[] {
+  return loadFile<GuildConfig>(GUILD_FILE)[guildId]?.customCommands ?? [];
+}
+
+export function addCustomCommand(guildId: string, keyword: string): void {
+  const configs = loadFile<GuildConfig>(GUILD_FILE);
+  const entry = configs[guildId] ?? { prefix: DEFAULT_PREFIX, customCommands: [] };
+  if (!entry.customCommands) entry.customCommands = [];
+  if (!entry.customCommands.includes(keyword)) entry.customCommands.push(keyword);
+  configs[guildId] = entry;
+  saveFile(GUILD_FILE, configs);
+}
+
+export function removeCustomCommand(guildId: string, keyword: string): void {
+  const configs = loadFile<GuildConfig>(GUILD_FILE);
+  if (!configs[guildId]) return;
+  configs[guildId]!.customCommands = (configs[guildId]!.customCommands ?? []).filter(
+    (k) => k !== keyword
+  );
+  saveFile(GUILD_FILE, configs);
+}
