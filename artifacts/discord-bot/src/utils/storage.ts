@@ -77,9 +77,9 @@ interface SpotifyState {
 
 export function saveSpotifyState(state: string, userId: string): void {
   ensureDataDir();
-  const states = loadFile<SpotifyState>(STATES_FILE.replace(DATA_DIR + "/", ""));
+  const states = loadFile<SpotifyState>(STATES_FILE);
   states[state] = { userId, expiresAt: Date.now() + STATE_TTL_MS };
-  saveFile(STATES_FILE.replace(DATA_DIR + "/", ""), states);
+  saveFile(STATES_FILE, states);
 }
 
 // ── Custom commands (per guild, stored in guild-configs.json) ─────────────────
