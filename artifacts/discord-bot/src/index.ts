@@ -1,0 +1,43 @@
+import { Client, GatewayIntentBits, Collection } from "discord.js";
+import type { ExtendedClient } from "./types.js";
+
+// ── Commands ──────────────────────────────────────────────────────────────────
+import echo from "./commands/slash/echo.js";
+import prefixCommand from "./commands/prefix/prefix.js";
+
+// ── Events ────────────────────────────────────────────────────────────────────
+import { onReady } from "./events/ready.js";
+import { onInteractionCreate } from "./events/interactionCreate.js";
+import { onMessageCreate } from "./events/messageCreate.js";
+
+const token = process.env.DISCORD_TOKEN;
+if (!token) throw new Error("DISCORD_TOKEN environment variable is not set.");
+
+// ── Client setup ──────────────────────────────────────────────────────────────
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+  ],
+}) as ExtendedClient;
+
+client.slashCommands = new Collection();
+client.prefixCommands = new Collection();
+
+// ── Register slash commands ───────────────────────────────────────────────────
+client.slashCommands.set(echo.data.name, echo);
+
+// ── Register prefix commands ──────────────────────────────────────────────────
+client.prefixCommands.set(prefixCommand.name, prefixCommand);
+
+// ── Event listeners ───────────────────────────────────────────────────────────
+client.once("clientReady", (readyClient) => onReady(readyClient));
+client.on("interactionCreate", (interaction) => onInteractionCreate(interaction, client));
+client.on("messageCreate", (message) => onMessageCreate(message, client));
+
+// ── Login ─────────────────────────────────────────────────────────────────────
+client.login(token).catch((err) => {
+  console.error("[bleed] Failed to log in:", err);
+  process.exit(1);
+});
