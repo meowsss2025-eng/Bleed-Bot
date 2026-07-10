@@ -65,6 +65,23 @@ export function setUserTimezone(userId: string, timezone: string): void {
   saveFile(USER_FILE, configs);
 }
 
+// ── Spotify OAuth states (pending auth sessions) ─────────────────────────────
+
+const STATES_FILE = join(DATA_DIR, "spotify-states.json");
+const STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+interface SpotifyState {
+  userId: string;
+  expiresAt: number;
+}
+
+export function saveSpotifyState(state: string, userId: string): void {
+  ensureDataDir();
+  const states = loadFile<SpotifyState>(STATES_FILE.replace(DATA_DIR + "/", ""));
+  states[state] = { userId, expiresAt: Date.now() + STATE_TTL_MS };
+  saveFile(STATES_FILE.replace(DATA_DIR + "/", ""), states);
+}
+
 // ── Custom commands (per guild, stored in guild-configs.json) ─────────────────
 
 export function getCustomCommands(guildId: string): string[] {

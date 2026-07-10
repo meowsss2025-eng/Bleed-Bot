@@ -1,23 +1,72 @@
 /**
  * Shared Spotify now-playing display logic.
- * Used by both the `.spotify` prefix command and custom keyword triggers.
+ * Prefers the Spotify Web API (if user is connected), falls back to Discord presence.
  */
 import { ActivityType } from "discord.js";
 import type { Message, GuildMember } from "discord.js";
-import { bleedEmbed, errorEmbed } from "./embed.js";
+import { bleedEmbed, errorEmbed, Colors } from "./embed.js";
+import { getCurrentlyPlaying, hasSpotifyConnected } from "./spotifyApi.js";
 
 export async function showSpotify(message: Message, member: GuildMember): Promise<void> {
+  const isSelf = member.id === message.author.id;
+
+  // ── Spotify Web API path (connected account) ────────────────────────────
+  if (hasSpotifyConnected(member.id)) {
+    try {
+      const track = await getCurrentlyPlaying(member.id);
+
+      if (!track) {
+        await message.reply({
+          embeds: [
+            errorEmbed(
+              isSelf
+                ? "You're not playing anything on Spotify right now."
+                : `**${member.displayName}** isn't playing anything on Spotify right now.`
+            ),
+          ],
+        });
+        return;
+      }
+
+      const { progressMs, durationMs } = track;
+      const pct = Math.min(progressMs / durationMs, 1);
+      const filled = Math.round(pct * 15);
+      const bar = "█".repeat(filled) + "░".repeat(15 - filled);
+      const progress = `\`${formatMs(progressMs)}\` ${bar} \`${formatMs(durationMs)}\``;
+
+      const statusIcon = track.isPlaying ? "▶" : "⏸";
+
+      const embed = bleedEmbed({
+        title: `${statusIcon} ${track.name}`,
+        fields: [
+          { name: "Artist", value: track.artists, inline: true },
+          { name: "Album", value: track.album, inline: true },
+          { name: "Progress", value: progress, inline: false },
+        ],
+        footer: `${member.displayName}'s Spotify`,
+      });
+
+      if (track.albumArtUrl) embed.setThumbnail(track.albumArtUrl);
+      embed.setURL(track.spotifyUrl);
+
+      await message.reply({ embeds: [embed] });
+      return;
+    } catch {
+      // Fall through to presence fallback
+    }
+  }
+
+  // ── Discord presence fallback (not connected or API failed) ─────────────
   const spotifyActivity = member.presence?.activities.find(
     (a) => a.type === ActivityType.Listening && a.name === "Spotify"
   );
 
   if (!spotifyActivity) {
-    const isSelf = member.id === message.author.id;
     await message.reply({
       embeds: [
         errorEmbed(
           isSelf
-            ? "You're not listening to Spotify right now."
+            ? "You're not listening to Spotify right now. Connect your account with `.spotify connect` for richer results."
             : `**${member.displayName}** isn't listening to Spotify right now.`
         ),
       ],
@@ -44,13 +93,13 @@ export async function showSpotify(message: Message, member: GuildMember): Promis
   }
 
   const embed = bleedEmbed({
-    title: track,
+    title: `▶ ${track}`,
     fields: [
       { name: "Artist", value: artist, inline: true },
       ...(album ? [{ name: "Album", value: album, inline: true }] : []),
       ...(progressBar ? [{ name: "Progress", value: progressBar, inline: false }] : []),
     ],
-    footer: `${member.displayName}'s Spotify`,
+    footer: `${member.displayName}'s Spotify • via Discord presence`,
   });
 
   if (albumArt) embed.setThumbnail(albumArt);
