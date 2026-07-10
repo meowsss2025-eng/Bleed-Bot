@@ -5,3 +5,4 @@ installCommand = "npm i -g pnpm && pnpm install"
 [deploy]
 startCommand = "pnpm --filter @workspace/discord-bot run start"
 restartPolicyType = "always"
+healthcheckTimeout = 0
