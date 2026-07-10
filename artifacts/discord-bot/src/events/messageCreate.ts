@@ -12,50 +12,52 @@ export async function onMessageCreate(
   if (message.author.bot) return;
   if (!message.guild) return;
 
-  const prefix = getPrefix(message.guild.id);
+  const content = message.content.trim();
+  const guildId = message.guild.id;
 
-  if (!message.content.startsWith(prefix)) return;
-
-  const args = message.content.slice(prefix.length).trim().split(/\s+/);
-  const commandName = args.shift()?.toLowerCase();
-  if (!commandName) return;
-
-  // ── Built-in prefix commands ──────────────────────────────────────────────
-  const command =
-    client.prefixCommands.get(commandName) ??
-    client.prefixCommands.find((cmd) => cmd.aliases?.includes(commandName) ?? false);
-
-  if (command) {
+  // ── Custom commands — exact text match, no prefix required ───────────────
+  const customCommands = getCustomCommands(guildId);
+  if (customCommands.includes(content.toLowerCase())) {
     try {
-      await command.execute(message, args, client);
+      const member =
+        message.guild.members.cache.get(message.author.id) ??
+        (await message.guild.members.fetch(message.author.id).catch(() => null));
+
+      if (!member) {
+        await message.reply({ embeds: [errorEmbed("Could not resolve your server member.")] });
+        return;
+      }
+
+      await showSpotify(message, member as GuildMember);
     } catch (err) {
-      console.error(`[bleed] Error executing prefix command ${commandName}:`, err);
+      console.error(`[bleed] Error handling custom command:`, err);
       await message
-        .reply({ embeds: [errorEmbed("Something went wrong while executing that command.")] })
+        .reply({ embeds: [errorEmbed("Something went wrong.")] })
         .catch(() => undefined);
     }
     return;
   }
 
-  // ── Custom commands → Spotify now-playing ────────────────────────────────
-  const customCommands = getCustomCommands(message.guild.id);
-  if (!customCommands.includes(commandName)) return;
+  // ── Built-in prefix commands ──────────────────────────────────────────────
+  const prefix = getPrefix(guildId);
+  if (!content.startsWith(prefix)) return;
+
+  const args = content.slice(prefix.length).trim().split(/\s+/);
+  const commandName = args.shift()?.toLowerCase();
+  if (!commandName) return;
+
+  const command =
+    client.prefixCommands.get(commandName) ??
+    client.prefixCommands.find((cmd) => cmd.aliases?.includes(commandName) ?? false);
+
+  if (!command) return;
 
   try {
-    const member =
-      message.guild.members.cache.get(message.author.id) ??
-      await message.guild.members.fetch(message.author.id).catch(() => null);
-
-    if (!member) {
-      await message.reply({ embeds: [errorEmbed("Could not resolve your server member.")] });
-      return;
-    }
-
-    await showSpotify(message, member as GuildMember);
+    await command.execute(message, args, client);
   } catch (err) {
-    console.error(`[bleed] Error executing custom command ${commandName}:`, err);
+    console.error(`[bleed] Error executing prefix command ${commandName}:`, err);
     await message
-      .reply({ embeds: [errorEmbed("Something went wrong.")] })
+      .reply({ embeds: [errorEmbed("Something went wrong while executing that command.")] })
       .catch(() => undefined);
   }
 }

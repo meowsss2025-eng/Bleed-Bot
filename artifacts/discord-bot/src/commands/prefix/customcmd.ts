@@ -5,7 +5,8 @@ import { bleedEmbed, successEmbed, errorEmbed } from "../../utils/embed.js";
 import { getCustomCommands, addCustomCommand, removeCustomCommand } from "../../utils/storage.js";
 import { getPrefix } from "../../utils/storage.js";
 
-const KEYWORD_REGEX = /^[a-z0-9_-]{1,32}$/;
+// Allow spaces so multi-word phrases like "what am i listening to" work
+const KEYWORD_REGEX = /^[a-z0-9 _-]{1,64}$/;
 
 const customcmdCommand: PrefixCommand = {
   name: "customcmd",
