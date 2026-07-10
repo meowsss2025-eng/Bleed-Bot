@@ -8,8 +8,8 @@ export async function onReady(client: Client<true>): Promise<void> {
   client.user?.setPresence({
     activities: [
       {
-        name: "bleed",
-        type: ActivityType.Watching,
+        name: "Hearts2Hearts - Secret Recipe",
+        type: ActivityType.Listening,
       },
     ],
     status: "dnd",
