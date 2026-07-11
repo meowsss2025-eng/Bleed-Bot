@@ -47,3 +47,6 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Discord bot runtime data (contains OAuth tokens / user data - must never be committed)
+artifacts/discord-bot/data/*.json
