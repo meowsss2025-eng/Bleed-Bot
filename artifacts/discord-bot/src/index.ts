@@ -7,6 +7,8 @@ import prefixCommand from "./commands/prefix/prefix.js";
 import spotifyCommand from "./commands/prefix/spotify.js";
 import timezoneCommand from "./commands/prefix/timezone.js";
 import customcmdCommand from "./commands/prefix/customcmd.js";
+import pingCommand from "./commands/prefix/ping.js";
+import helpCommand from "./commands/prefix/help.js";
 
 // ── Events ────────────────────────────────────────────────────────────────────
 import { onReady } from "./events/ready.js";
@@ -39,6 +41,8 @@ client.prefixCommands.set(prefixCommand.name, prefixCommand);
 client.prefixCommands.set(spotifyCommand.name, spotifyCommand);
 client.prefixCommands.set(timezoneCommand.name, timezoneCommand);
 client.prefixCommands.set(customcmdCommand.name, customcmdCommand);
+client.prefixCommands.set(pingCommand.name, pingCommand);
+client.prefixCommands.set(helpCommand.name, helpCommand);
 
 // ── Event listeners ───────────────────────────────────────────────────────────
 client.once("clientReady", (readyClient) => onReady(readyClient));
