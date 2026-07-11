@@ -36,6 +36,7 @@ const helpCommand: PrefixCommand = {
           name: "Timezone",
           value: [
             `\`${p}timezone set <tz>\` — Save your timezone (e.g. \`America/New_York\`)`,
+            `\`${p}timezone set @user <tz>\` — Set someone else's timezone (requires Manage Server)`,
             `\`${p}timezone\` — Show your current time`,
             `\`${p}timezone @user\` — Show someone else's time`,
             `\`${p}timezone list\` — List all saved timezones in the server`,

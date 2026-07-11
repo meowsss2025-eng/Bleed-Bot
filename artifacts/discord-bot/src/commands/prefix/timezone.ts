@@ -1,3 +1,4 @@
+import { PermissionFlagsBits } from "discord.js";
 import type { Message } from "discord.js";
 import type { PrefixCommand, ExtendedClient } from "../../types.js";
 import { bleedEmbed, successEmbed, errorEmbed } from "../../utils/embed.js";
@@ -7,20 +8,46 @@ const timezoneCommand: PrefixCommand = {
   name: "timezone",
   aliases: ["tz", "time"],
   description: "Set or check a user's timezone.",
-  usage: "timezone [set <timezone> | @user | list]",
+  usage: "timezone [set <timezone> | set <@user> <timezone> | @user | list]",
 
   async execute(message: Message, args: string[], _client: ExtendedClient): Promise<void> {
     const sub = args[0]?.toLowerCase();
 
     // ── set ───────────────────────────────────────────────────────────────
     if (sub === "set") {
-      const tz = args[1];
+      // Figure out whether this is `set <timezone>` (self) or
+      // `set <@user|id> <timezone>` (set someone else's).
+      const mentionedUser = message.mentions.users.first();
+      const looksLikeUserArg = mentionedUser ?? (args[1] && /^\d{17,20}$/.test(args[1]));
+
+      let targetUser = message.author;
+      let tz: string | undefined;
+
+      if (looksLikeUserArg) {
+        tz = args[2];
+        targetUser =
+          mentionedUser ?? (await message.client.users.fetch(args[1]!).catch(() => null)) ?? message.author;
+
+        if (targetUser.id !== message.author.id) {
+          if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
+            await message.reply({
+              embeds: [
+                errorEmbed("You need the **Manage Server** permission to set another user's timezone."),
+              ],
+            });
+            return;
+          }
+        }
+      } else {
+        tz = args[1];
+      }
+
       if (!tz) {
         await message.reply({
           embeds: [
             bleedEmbed({
               description:
-                "Please provide a timezone. Examples:\n`timezone set America/New_York`\n`timezone set Europe/London`\n`timezone set Asia/Tokyo`\n\nSee the full list at [Wikipedia](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).",
+                "Please provide a timezone. Examples:\n`timezone set America/New_York`\n`timezone set @user Europe/London`\n`timezone set Asia/Tokyo`\n\nSee the full list at [Wikipedia](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).",
             }),
           ],
         });
@@ -39,10 +66,17 @@ const timezoneCommand: PrefixCommand = {
         return;
       }
 
-      setUserTimezone(message.author.id, tz);
+      setUserTimezone(targetUser.id, tz);
       const now = formatInTimezone(new Date(), tz);
+      const isSelf = targetUser.id === message.author.id;
       await message.reply({
-        embeds: [successEmbed(`Timezone set to \`${tz}\`\nCurrent time: **${now}**`)],
+        embeds: [
+          successEmbed(
+            isSelf
+              ? `Timezone set to \`${tz}\`\nCurrent time: **${now}**`
+              : `**${targetUser.username}**'s timezone set to \`${tz}\`\nCurrent time: **${now}**`
+          ),
+        ],
       });
       return;
     }
