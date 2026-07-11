@@ -7,6 +7,14 @@ const router: IRouter = Router();
 // Shared data dir with the discord bot
 const DATA_DIR = path.join(__dirname, "../../discord-bot/data");
 
+function getBaseUrl(): string {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, "");
+  if (process.env.REPLIT_DEV_DOMAIN) return `https://${process.env.REPLIT_DEV_DOMAIN}`;
+  throw new Error(
+    "Set the PUBLIC_URL environment variable to the public URL of this API server (e.g. https://your-domain.com)."
+  );
+}
+
 function ensureDir() {
   if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
 }
@@ -50,7 +58,7 @@ router.get("/spotify/callback", async (req, res) => {
   // Exchange code for tokens
   const clientId = process.env.SPOTIFY_CLIENT_ID!;
   const clientSecret = process.env.SPOTIFY_CLIENT_SECRET!;
-  const redirectUri = `https://${process.env.REPLIT_DEV_DOMAIN}/api/spotify/callback`;
+  const redirectUri = `${getBaseUrl()}/api/spotify/callback`;
 
   const tokenRes = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",

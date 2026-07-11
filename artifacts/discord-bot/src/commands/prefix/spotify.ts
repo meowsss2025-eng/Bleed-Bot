@@ -11,9 +11,17 @@ const SCOPES = [
   "user-read-playback-state",
 ].join(" ");
 
+function getBaseUrl(): string {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, "");
+  if (process.env.REPLIT_DEV_DOMAIN) return `https://${process.env.REPLIT_DEV_DOMAIN}`;
+  throw new Error(
+    "Set the PUBLIC_URL environment variable to the public URL of your API server (e.g. https://your-domain.com)."
+  );
+}
+
 function buildAuthUrl(state: string): string {
   const clientId = process.env.SPOTIFY_CLIENT_ID!;
-  const redirectUri = `https://${process.env.REPLIT_DEV_DOMAIN}/api/spotify/callback`;
+  const redirectUri = `${getBaseUrl()}/api/spotify/callback`;
   const params = new URLSearchParams({
     response_type: "code",
     client_id: clientId,

@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "sKtJ4jpGmfGvjM_1UGoDN"
+uri = "file://bot.zip"
+type = "unspecified"
+title = "Toramui Discord bot — self-host package"
