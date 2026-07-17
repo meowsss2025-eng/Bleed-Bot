@@ -1,7 +1,10 @@
 [build]
 builder = "nixpacks"
 installCommand = "npm i -g pnpm && pnpm install"
+buildCommand = "pnpm --filter @workspace/api-server run build"
 
 [deploy]
-startCommand = "pnpm --filter @workspace/discord-bot run start"
+startCommand = "bash start.sh"
 restartPolicyType = "always"
+healthcheckPath = "/api/healthz"
+healthcheckTimeout = 30
