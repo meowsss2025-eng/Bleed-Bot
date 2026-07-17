@@ -21,8 +21,8 @@ args = ["pnpm", "--filter", "@workspace/api-server", "run", "build"]
 NODE_ENV = "production"
 
 [services.production.run]
-# we don't run through pnpm to make startup faster in production
-args = ["node", "--enable-source-maps", "artifacts/api-server/dist/index.mjs"]
+# Runs both the Discord bot (background, auto-restart loop) and the API server (foreground)
+args = ["bash", "start.sh"]
 
 [services.production.run.env]
 PORT = "8080"
