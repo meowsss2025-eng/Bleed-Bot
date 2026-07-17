@@ -67,7 +67,7 @@ MAIN=start.mjs
 NAME=Toramui
 DESCRIPTION=Toramui Discord Bot
 VERSION=1.0.0
-RAM=256
+RAM=100
 AUTORESTART=true
 TYPE=bot
 `,
