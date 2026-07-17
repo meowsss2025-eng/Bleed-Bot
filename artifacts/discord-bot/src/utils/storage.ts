@@ -4,7 +4,11 @@ import { fileURLToPath } from "node:url";
 import type { GuildConfig, UserConfig } from "../types.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = join(__dirname, "../../data");
+// DATA_DIR env var lets a bundled/standalone build override the path at runtime.
+// Default walks up from src/utils/ → package root → data/
+const DATA_DIR = process.env.DATA_DIR
+  ? join(process.env.DATA_DIR)
+  : join(__dirname, "../../data");
 const GUILD_FILE = join(DATA_DIR, "guild-configs.json");
 const USER_FILE = join(DATA_DIR, "user-configs.json");
 

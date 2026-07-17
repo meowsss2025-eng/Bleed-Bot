@@ -1,0 +1,12 @@
+{
+  "name": "toramui",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "start.mjs",
+  "scripts": {
+    "start": "node start.mjs"
+  },
+  "dependencies": {
+    "discord.js": "^14.18.0"
+  }
+}

@@ -6,3 +6,9 @@ id = "sKtJ4jpGmfGvjM_1UGoDN"
 uri = "file://bot.zip"
 type = "unspecified"
 title = "Toramui Discord bot — self-host package"
+
+[[outputs]]
+id = "0sH6VGgI0RtIEc5kjP7lN"
+uri = "file://discloud-bot.zip"
+type = "unspecified"
+title = "Toramui — Discloud Bot (discloud-bot.zip)"
