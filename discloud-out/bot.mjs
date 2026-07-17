@@ -895,8 +895,8 @@ async function onReady(client2) {
   client2.user?.setPresence({
     activities: [
       {
-        name: "Hearts2Hearts - Secret Recipe",
-        type: ActivityType2.Listening
+        name: "\uC2A4\uD154\uB0E5 \uBC14\uBCF4",
+        type: ActivityType2.Custom
       }
     ],
     status: "dnd"
