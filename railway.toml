@@ -1,6 +1,6 @@
 [build]
 builder = "nixpacks"
-installCommand = "npm i -g pnpm && pnpm install"
+installCommand = "npm i -g pnpm@10 && pnpm install"
 buildCommand = "pnpm --filter @workspace/api-server run build"
 
 [deploy]
