@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM node:20-alpine AS base
-RUN npm install -g pnpm@latest
+RUN npm install -g pnpm@9
 
 # ── Install deps ─────────────────────────────────────────────────────────────
 FROM base AS deps
@@ -21,7 +21,7 @@ RUN pnpm --filter @workspace/api-server run build
 
 # ── Final image ───────────────────────────────────────────────────────────────
 FROM node:20-alpine AS runner
-RUN npm install -g pnpm@latest tsx
+RUN npm install -g pnpm@9 tsx
 WORKDIR /app
 
 # Copy workspace config and node_modules
