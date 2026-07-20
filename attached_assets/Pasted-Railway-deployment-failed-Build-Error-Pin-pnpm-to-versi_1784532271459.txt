@@ -1,0 +1,59 @@
+Railway deployment failed — Build Error
+
+Pin pnpm to version 9 in the Dockerfile to fix this build failure. The Dockerfile installs pnpm@latest, which now resolves to pnpm 11.15.1, but that version requires Node.js >= 22.13 and uses the node:sqlite built-in module that does not exist in Node 20. Changing both pnpm@latest references to pnpm@9 in the Dockerfile will resolve the incompatibility.
+
+Repository: https://github.com/meowsss2025-eng/Bleed-Bot
+Branch: main · Commit: 42b1624 — Update agent assets metadata and rebuild bot package
+
+Replit-Commit-Author: Agent
+Deployment ID: 6bf82ee7-8ebe-4a8d-b4d6-423a0e1368e1
+Service ID: dc8ab85a-4328-4891-9684-9ffd9fa82144
+Environment ID: 0f7b4352-802c-48f8-b8c6-efd83edc1494
+
+---
+
+## Problem
+Service Bleed-Bot is a REPO service built with the DOCKERFILE builder (auto-selected because a Dockerfile exists in the repo root; the builder = "nixpacks" in railway.toml is overridden and irrelevant). The SNAPSHOT_CODE step succeeded; BUILD_IMAGE failed.
+
+Build log error at the deps stage:
+```
+[deps 8/8] RUN pnpm install --frozen-lockfile
+warn: This version of pnpm requires at least Node.js v22.13
+warn: The current version of Node.js is v20.20.2
+Error [ERR_UNKNOWN_BUILTIN_MODULE]: No such built-in module: node:sqlite
+Node.js v20.20.2
+Build Failed: ... "pnpm install --frozen-lockfile" did not complete successfully: exit code: 1
+```
+Also: `npm warn EBADENGINE package: 'pnpm@11.15.1', required: { node: '>=22.13' }, current: { node: 'v20.20.2' }`.
+
+## Diagnosis
+The Dockerfile base image is FROM node:20-alpine (Node v20.20.2). Both the base stage and the runner stage run RUN npm install -g pnpm@latest. The unpinned latest tag now resolves to pnpm@11.15.1. pnpm 11 requires Node.js >=22.13 and imports the node:sqlite built-in module, which does not exist in Node 20, causing ERR_UNKNOWN_BUILTIN_MODULE and aborting pnpm install --frozen-lockfile. The commit changed only asset metadata and a zip file (verified via commit diff), so no code caused this — the latest tag drifted to an incompatible major version. The offending lines are confirmed present on branch main (HEAD == failed commit), so the issue is not already fixed.
+
+## Fix
+File: Dockerfile (repo root — rootDirectory is not set).
+
+1. In the base stage, change:
+```dockerfile
+# syntax=docker/dockerfile:1
+FROM node:20-alpine AS base
+RUN npm install -g pnpm@latest
+```
+To:
+```dockerfile
+# syntax=docker/dockerfile:1
+FROM node:20-alpine AS base
+RUN npm install -g pnpm@9
+```
+
+2. In the runner stage, change:
+```dockerfile
+FROM node:20-alpine AS runner
+RUN npm install -g pnpm@latest tsx
+```
+To:
+```dockerfile
+FROM node:20-alpine AS runner
+RUN npm install -g pnpm@9 tsx
+```
+
+Why this resolves the issue: Pinning pnpm to major version 9 avoids pnpm 11's Node >=22.13 requirement and its dependency on the node:sqlite module, both of which are incompatible with the node:20-alpine base image. pnpm install --frozen-lockfile will then run successfully on Node 20. Pinning also prevents future breakage from the latest tag drifting again.
