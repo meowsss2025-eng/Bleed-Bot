@@ -1,0 +1,38 @@
+Railway deployment failed — Build Error
+
+Regenerate the pnpm lockfile by running `pnpm install --no-frozen-lockfile` locally with pnpm 9 and committing the updated `pnpm-lock.yaml`. The build fails because the `overrides` block in `pnpm-workspace.yaml` no longer matches what is recorded in `pnpm-lock.yaml`, causing pnpm to abort with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`. The lockfile drifted out of sync before this commit and only became visible now that the earlier pnpm version issue was fixed.
+
+Repository: https://github.com/meowsss2025-eng/Bleed-Bot
+Branch: main · Commit: ba4153b — fix: pin pnpm to v9 for Node 20 compatibility
+Deployment ID: 93c915ed-e9c1-4341-b0c3-7a8b60d49c9e
+Service ID: dc8ab85a-4328-4891-9684-9ffd9fa82144
+Environment ID: 0f7b4352-802c-48f8-b8c6-efd83edc1494
+
+---
+
+## Problem
+Service `Bleed-Bot` (REPO), builder is the repo's multi-stage Dockerfile (`node:20-alpine` with stages: base, deps, build, runner), failure stage is BUILD_IMAGE.
+
+Build log error:
+```
+ERR_PNPM_LOCKFILE_CONFIG_MISMATCH  Cannot proceed with the frozen installation. The current "overrides" configuration doesn't match the value found in the lockfile
+
+Update your lockfile using "pnpm install --no-frozen-lockfile"
+```
+Followed by: `process "/bin/sh -c pnpm install --frozen-lockfile" did not complete successfully: exit code: 1`
+
+The SNAPSHOT and base stage (pnpm@9 global install) both succeeded. The failure is in the `deps` stage at step `[deps 8/8] RUN pnpm install --frozen-lockfile`.
+
+The `overrides` configuration lives in `pnpm-workspace.yaml` at the repo root. The root `package.json` has no `overrides` field. The lockfile is `pnpm-lock.yaml` at the repo root (lockfileVersion: '9.0').
+
+## Diagnosis
+pnpm 9 reads `overrides` from `pnpm-workspace.yaml` and compares them against the `overrides:` block serialized in `pnpm-lock.yaml` when running `--frozen-lockfile`. These two have drifted out of sync. The recent commits (including the triggering commit `ba4153b`) did not modify `pnpm-workspace.yaml` or `pnpm-lock.yaml`, confirming the drift is pre-existing. The mismatch was hidden in previous deployments because the build was failing earlier (pnpm@latest / Node 20 incompatibility) before reaching the install step. Now that pnpm@9 is pinned and the install step is reached, the lockfile mismatch is exposed.
+
+## Fix
+1. Locally, install pnpm 9: `npm install -g pnpm@9`
+2. At the repo root, run: `pnpm install --no-frozen-lockfile`
+   - This regenerates `pnpm-lock.yaml` so its `overrides:` block matches the current `pnpm-workspace.yaml`
+3. Commit the updated `pnpm-lock.yaml` to `main` and push
+4. Do NOT change the `RUN pnpm install --frozen-lockfile` line in the Dockerfile — once the lockfile is in sync, frozen install will succeed and preserves reproducible builds
+
+Why this fixes it: `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` is thrown when the effective overrides config does not equal the overrides serialized in the lockfile. Regenerating the lockfile with `--no-frozen-lockfile` reconciles the drift, and subsequent frozen installs will pass.
